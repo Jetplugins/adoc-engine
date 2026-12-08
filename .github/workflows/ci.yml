@@ -1,8 +1,16 @@
 name: CI
-on: [push, pull_request]
+on: 
+  push:
+    branches: [main]
+  pull_request:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
@@ -24,6 +32,7 @@ jobs:
       matrix:
         toolchain: ['1.96.0', '1.99.1']
     runs-on: ubuntu-26.04
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@master
@@ -34,19 +43,28 @@ jobs:
   features:
     name: Features (${{ matrix.profile }})
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { profile: core, features: '' }
-          - { profile: mathml, features: mathml }
-          - { profile: epub, features: epub }
-          - { profile: highlighting, features: highlighting }
-          - { profile: pdf, features: pdf }
-          - { profile: svg, features: svg }
-          - { profile: png, features: png }
-          - { profile: full, features: full }
-          - { profile: default, features: '' }
+        include: >-
+          ${{ fromJSON((github.event_name == 'pull_request') &&
+            '[
+              {"profile": "core", "features": ""},
+              {"profile": "full", "features": "full"},
+              {"profile": "default", "features": ""}
+            ]' ||
+            '[
+              {"profile": "core", "features": ""},
+              {"profile": "mathml", "features": "mathml"},
+              {"profile": "epub", "features": "epub"},
+              {"profile": "highlighting", "features": "highlighting"},
+              {"profile": "pdf", "features": "pdf"},
+              {"profile": "svg", "features": "svg"},
+              {"profile": "png", "features": "png"},
+              {"profile": "full", "features": "full"},
+              {"profile": "default", "features": ""}
+            ]') }}
     steps:
       - uses: actions/checkout@v7
       - uses: dtolnay/rust-toolchain@stable
